@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab 9.2 — Glikolisis ☕🧪</title>
+<style>
+:root{
+  --cream:#fdf6ec;
+  --cream2:#f7ecd9;
+  --paper:#fffaf0;
+  --terracotta:#873911;
+  --terracotta-dark:#a85c3b;
+  --pastel-pink:#f3c9c0;
+  --pastel-green:#cfe1c8;
+  --pastel-blue:#bcd4d6;
+  --pastel-yellow:#f0debb;
+  --ink:#4a3b30;
+  --ink-light:#7a6655;
+  --line:#e3d3b8;
+  --orange-light:#f6c89f;
+  --orange-dark:#e08e4f;
+  --purple:#cdb8d8;
+  --green-ok:#295b18;
+  --red-no:#bb311c;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  font-family:'Segoe UI','Trebuchet MS',sans-serif;
+  background:
+    radial-gradient(circle at 20% 10%, #fffdf8 0%, var(--cream) 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 27px, #e9dcc2 28px);
+  color:var(--ink);
+  min-height:100vh;
+}
+
+/* ===== INTRO SCREEN ===== */
+#intro{
+  position:fixed; inset:0; z-index:9999;
+  background:linear-gradient(160deg,#ffffff,#f4a463 60%,#dcb98a);
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+  text-align:center; padding:20px;
+  transition:opacity .8s, visibility .8s;
+}
+#intro.hide{opacity:0; visibility:hidden; pointer-events:none;}
+#intro h1{font-family:'Georgia',serif; color:var(--terracotta-dark); margin-bottom:4px;}
+#intro p{color:#ffffff; max-width:480px; font-size:14.5px;}
+.flask{font-size:30px; animation:bubble 1.6s ease-in-out infinite;}
+@keyframes bubble{0%,100%{transform:translateY(0) rotate(-3deg);} 50%{transform:translateY(-10px) rotate(3deg);}}
+#startBtn{
+  margin-top:14px;
+  background:var(--terracotta); color:#fff; border:none;
+  padding:13px 30px; border-radius:30px; font-size:15px; font-weight:700;
+  cursor:pointer; box-shadow:0 4px 0 var(--terracotta-dark);
+}
+#startBtn:hover{transform:translateY(-2px);}
+
+/* ===== MAIN ===== */
+#main{display:none; max-width:920px; margin:0 auto; padding:24px 18px 80px;}
+#main.active{display:block; animation:fadeUp .7s ease;}
+@keyframes fadeUp{from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:translateY(0);}}
+
+.lab-header{text-align:center; padding:10px 10px 20px; position:relative;}
+.tape{position:absolute; top:-10px; left:50%; transform:translateX(-50%) rotate(-3deg); width:110px; height:30px; background:rgba(243,201,192,.75);}
+.lab-header h1{font-family:'Georgia',serif; color:var(--terracotta-dark); font-size:27px; margin:16px 0 4px;}
+.lab-header p{color:var(--ink-light); font-size:13.5px; margin:2px 0;}
+
+/* progress tracker */
+.progress-bar{
+  display:flex; gap:6px; margin:18px 0 6px; justify-content:center; flex-wrap:wrap;
+}
+.progress-step{
+  width:36px; height:36px; border-radius:50%;
+  background:#e7dcc4; color:var(--ink-light);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:13px; border:2px solid var(--line);
+  transition:all .3s;
+}
+.progress-step.done{background:var(--green-ok); color:#fff; border-color:var(--green-ok);}
+.progress-step.current{background:var(--terracotta); color:#fff; border-color:var(--terracotta-dark); transform:scale(1.15);}
+
+/* score */
+.score-display{
+  text-align:center; font-size:13px; color:var(--ink-light); margin-bottom:10px;
+}
+.score-display b{color:var(--terracotta-dark);}
+
+/* tab nav */
+.tab-nav{
+  display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:18px;
+}
+.tab-btn{
+  flex-shrink:0;
+  background:var(--cream2);
+  border:1.5px solid var(--line);
+  border-radius:12px 12px 0 0;
+  padding:9px 16px;
+  font-size:13px; font-weight:700;
+  cursor:pointer; color:var(--ink-light);
+  position:relative;
+}
+.tab-btn.active{background:var(--paper); color:var(--terracotta-dark); border-bottom:3px solid var(--terracotta);}
+.tab-btn.locked{opacity:.5; cursor:not-allowed;}
+.tab-btn .lock-icon{margin-left:4px;}
+
+/* card / panel */
+.panel{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:0 16px 16px 16px;
+  padding:22px 24px;
+  box-shadow:0 3px 10px rgba(150,120,80,0.08);
+  display:none;
+}
+.panel.active{display:block; animation:fadeUp .5s ease;}
+
+.panel h2{font-family:'Georgia',serif; color:var(--terracotta-dark); font-size:20px; margin-top:0;}
+.instruction{
+  background:var(--pastel-yellow);
+  border-left:4px solid var(--orange-dark);
+  border-radius:10px; padding:10px 16px; font-size:13.8px; margin-bottom:16px;
+}
+.instruction b{color:var(--terracotta-dark);}
+
+/* ===== GAME 1: Sorting (drag) Investment vs Payoff ===== */
+.sort-bins{display:flex; gap:14px; margin-top:14px; flex-wrap:wrap;}
+.bin{
+  flex:1; min-width:200px;
+  border:2.5px dashed var(--line);
+  border-radius:14px; padding:14px; min-height:160px;
+  background:var(--cream2);
+}
+.bin h4{margin:0 0 8px; text-align:center; font-size:14px;}
+.bin.invest-bin{border-color:var(--orange-dark);}
+.bin.payoff-bin{border-color:var(--green-ok);}
+.bin.over{background:var(--pastel-yellow);}
+.pool{
+  display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;
+  border-top:1px dashed var(--line); padding-top:14px;
+}
+.drag-chip{
+  background:#fff; border:1.5px solid var(--terracotta);
+  border-radius:20px; padding:7px 14px; font-size:12.8px; font-weight:600;
+  cursor:grab; user-select:none;
+  box-shadow:0 2px 5px rgba(0,0,0,0.06);
+}
+.drag-chip.placed{opacity:.35; cursor:default;}
+.drag-chip:active{cursor:grabbing;}
+
+/* ===== GAME 2: Match enzim ===== */
+.match-wrap{display:flex; gap:24px; margin-top:14px; flex-wrap:wrap;}
+.match-col{flex:1; min-width:240px; display:flex; flex-direction:column; gap:8px;}
+.match-item{
+  background:var(--cream2); border:1.5px solid var(--line); border-radius:10px;
+  padding:10px 14px; font-size:13.5px; cursor:pointer; transition:all .15s;
+}
+.match-item.selected{background:var(--pastel-yellow); border-color:var(--orange-dark);}
+.match-item.correct{background:var(--pastel-green); border-color:var(--green-ok);}
+.match-item.wrong{background:#f5c9c2; border-color:var(--red-no);}
+.match-item.matched{opacity:.5; cursor:default;}
+
+/* ===== GAME 3: ATP Counter ===== */
+.calc-grid{display:flex; flex-direction:column; gap:12px; margin-top:14px;}
+.calc-row{
+  display:flex; align-items:center; gap:10px; background:var(--cream2);
+  border-radius:10px; padding:10px 14px; font-size:14px; flex-wrap:wrap;
+}
+.calc-row input{
+  width:60px; padding:6px 8px; border:1.5px solid var(--terracotta);
+  border-radius:8px; font-size:14px; text-align:center;
+}
+.calc-feedback{font-size:13px; font-weight:700; margin-left:auto;}
+
+/* ===== GAME 4: Sequence puzzle (10 steps order) ===== */
+.seq-pool{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+.seq-chip{
+  background:#fff; border:1.5px solid var(--purple); border-radius:10px;
+  padding:8px 12px; font-size:12.5px; cursor:grab;
+  box-shadow:0 2px 5px rgba(0,0,0,.06);
+}
+.seq-slots{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; border-top:1px dashed var(--line); padding-top:14px;}
+.seq-slot{
+  width:120px; min-height:60px; border:2px dashed var(--line); border-radius:10px;
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+  font-size:11px; color:var(--ink-light); text-align:center; padding:4px;
+}
+.seq-slot.filled{border-style:solid; border-color:var(--purple); background:#f3ecf7; color:var(--ink); font-weight:600;}
+.seq-slot .slot-num{font-size:10px; color:var(--terracotta-dark); font-weight:700;}
+
+/* ===== GAME 5: Redox quiz ===== */
+.quiz-q{background:var(--pastel-blue); border-radius:14px; padding:16px 18px; margin-bottom:14px;}
+.quiz-opts{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+.quiz-opt{
+  background:#fff; border:1.5px solid var(--line); border-radius:10px;
+  padding:9px 14px; font-size:13.5px; cursor:pointer; text-align:left;
+}
+.quiz-opt.correct{background:var(--pastel-green); border-color:var(--green-ok); font-weight:700;}
+.quiz-opt.wrong{background:#f5c9c2; border-color:var(--red-no);}
+.quiz-opt.disabled{cursor:default; opacity:.7;}
+
+/* nav buttons */
+.nav-buttons{display:flex; justify-content:space-between; margin-top:22px;}
+.btn{
+  background:var(--terracotta); color:#fff; border:none; border-radius:24px;
+  padding:10px 22px; font-size:13.5px; font-weight:700; cursor:pointer;
+  box-shadow:0 3px 0 var(--terracotta-dark);
+}
+.btn:hover{transform:translateY(-1px);}
+.btn:disabled{opacity:.4; cursor:not-allowed; box-shadow:none;}
+.btn.secondary{background:var(--cream2); color:var(--ink); box-shadow:0 3px 0 var(--line);}
+
+.checkBtn{margin-top:14px;}
+
+/* feedback banner */
+.feedback-banner{
+  margin-top:14px; padding:10px 16px; border-radius:10px; font-size:13.5px; font-weight:600;
+  display:none;
+}
+.feedback-banner.show{display:block; animation:fadeUp .4s ease;}
+.feedback-banner.ok{background:var(--pastel-green); color:#2c4a23;}
+.feedback-banner.bad{background:#f5c9c2; color:#7a2e22;}
+
+/* final challenge */
+.final-screen{text-align:center; padding:10px 0;}
+.final-screen .badge{font-size:64px; margin-bottom:8px;}
+#certificate{
+  background:var(--paper); border:3px double var(--terracotta);
+  border-radius:16px; padding:26px; margin:20px auto; max-width:480px;
+}
+#certificate h3{color:var(--terracotta-dark); font-family:'Georgia',serif; margin-bottom:4px;}
+
+#shimmer-overlay{position:fixed; inset:0; pointer-events:none; z-index:9998; opacity:0;}
+#shimmer-overlay.active{animation:shimmerFlash 1.4s ease;}
+@keyframes shimmerFlash{
+  0%{opacity:0; background:radial-gradient(circle at 50% 50%, #fff8e0 0%, transparent 70%);}
+  30%{opacity:1;} 100%{opacity:0;}
+}
+.sparkle{position:fixed; font-size:20px; opacity:0; z-index:9998; pointer-events:none;}
+.sparkle.fly{animation:sparkleFly 1.3s ease-out forwards;}
+@keyframes sparkleFly{
+  0%{opacity:0; transform:translateY(0) scale(.3) rotate(0deg);}
+  20%{opacity:1;} 100%{opacity:0; transform:translateY(-160px) scale(1.2) rotate(180deg);}
+}
+
+footer.lab-footer{text-align:center; color:#a89070; font-size:12px; margin-top:30px;}
+</style>
+</head>
+<body>
+
+<div id="shimmer-overlay"></div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="flask">🧪</div>
+  <h1> Lab 9.2 glikolisis </h1>
+  <p> makan dulu aja gak siehh...</p>
+  <button id="startBtn" onclick="startLab()">☕</button>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <div class="lab-header">
+    <div class="tape"></div>
+    <h1> Lab — Konsep 9.2 Glikolisis</h1>
+    <p>5 stasiun eksperimen + 1 final challenge.</p>
+    <p style="font-size:11px; font-style:italic;">📖 ref: Campbell Biology hal. 170</p>
+  </div>
+
+  <div class="progress-bar" id="progressBar"></div>
+  <div class="score-display">Skor: <b id="scoreVal">0</b> / <span id="scoreMax">0</span></div>
+
+  <div class="tab-nav" id="tabNav"></div>
+
+  <!-- PANEL 0: Sorting game -->
+  <div class="panel" id="panel0">
+    <h2> Eksperimen 1: Sorting Lab — Investasi vs Payoff</h2>
+    <div class="instruction">
+      <b>Misi:</b> Seret tiap kartu kejadian ke wadah yang tepat: apakah terjadi di <b>Fase Investasi Energi</b> (sel keluar ATP) atau <b>Fase Pembayaran Energi</b> (sel hasilkan ATP & NADH)?
+    </div>
+    <div class="sort-bins">
+      <div class="bin invest-bin" id="binInvest" ondragover="allowDrop(event)" ondrop="dropChip(event,'invest')">
+        <h4 Energy Investment</h4>
+      </div>
+      <div class="bin payoff-bin" id="binPayoff" ondragover="allowDrop(event)" ondrop="dropChip(event,'payoff')">
+        <h4> Energy Payoff</h4>
+      </div>
+    </div>
+    <div class="pool" id="sortPool"></div>
+    <div class="feedback-banner" id="fb0"></div>
+    <div class="nav-buttons">
+      <span></span>
+      <button class="btn" id="nextBtn0" onclick="goToTab(1)" disabled>Lanjut ke Eksperimen 2 →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 1: Match enzim -->
+  <div class="panel" id="panel1">
+    <h2>Eksperimen 2: Cocokkan Enzim & Fungsinya</h2>
+    <div class="instruction">
+      <b>Misi:</b> Klik satu langkah di kolom kiri, lalu klik fungsi yang sesuai di kolom kanan. Cocokkan semua pasangan!
+    </div>
+    <div class="match-wrap">
+      <div class="match-col" id="matchLeft"></div>
+      <div class="match-col" id="matchRight"></div>
+    </div>
+    <div class="feedback-banner" id="fb1"></div>
+    <div class="nav-buttons">
+      <button class="btn secondary" onclick="goToTab(0)">← Kembali</button>
+      <button class="btn" id="nextBtn1" onclick="goToTab(2)" disabled>Lanjut ke Eksperimen 3 →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 2: ATP calculator -->
+  <div class="panel" id="panel2">
+    <h2> Eksperimen 3: Hitung Energi Bersih (Net Energy)</h2>
+    <div class="instruction">
+      <b>Misi:</b> Isi angka yang tepat berdasarkan data dari Figure 9.7. Inget — 1 glukosa pecah jadi 2 G3P, jadi babak payoff harus dikali 2!
+    </div>
+    <div class="calc-grid">
+      <div class="calc-row">
+        Fase investasi menghabiskan <input type="number" id="c1"> ATP untuk memulai pemecahan 1 glukosa.
+        <span class="calc-feedback" id="cf1"></span>
+      </div>
+      <div class="calc-row">
+        Fase payoff menghasilkan <input type="number" id="c2"> ATP secara kasar (sebelum dikurangi investasi).
+        <span class="calc-feedback" id="cf2"></span>
+      </div>
+      <div class="calc-row">
+        Fase payoff menghasilkan <input type="number" id="c3"> NADH.
+        <span class="calc-feedback" id="cf3"></span>
+      </div>
+      <div class="calc-row">
+        Jadi, <b>net ATP</b> yang didapat sel per 1 molekul glukosa = <input type="number" id="c4"> ATP.
+        <span class="calc-feedback" id="cf4"></span>
+      </div>
+      <div class="calc-row">
+        Jumlah molekul <b>piruvat</b> yang dihasilkan dari 1 glukosa = <input type="number" id="c5">.
+        <span class="calc-feedback" id="cf5"></span>
+      </div>
+    </div>
+    <button class="btn checkBtn" onclick="checkCalc()">Cek Hitungan 🧮</button>
+    <div class="feedback-banner" id="fb2"></div>
+    <div class="nav-buttons">
+      <button class="btn secondary" onclick="goToTab(1)">← Kembali</button>
+      <button class="btn" id="nextBtn2" onclick="goToTab(3)" disabled>Lanjut ke Eksperimen 4 →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 3: Sequence puzzle -->
+  <div class="panel" id="panel3">
+    <h2> Eksperimen 4: Susun Urutan Langkah Glikolisis</h2>
+    <div class="instruction">
+      <b>Misi:</b> Seret kartu molekul ke slot sesuai urutan jalur glikolisis dari awal (Glukosa) sampai akhir babak investasi (G3P). Ada 6 slot (Langkah 0–5).
+    </div>
+    <div class="seq-slots" id="seqSlots"></div>
+    <div class="seq-pool" id="seqPool"></div>
+    <button class="btn checkBtn" onclick="checkSequence()">Cek Urutan 🧩</button>
+    <div class="feedback-banner" id="fb3"></div>
+    <div class="nav-buttons">
+      <button class="btn secondary" onclick="goToTab(2)">← Kembali</button>
+      <button class="btn" id="nextBtn3" onclick="goToTab(4)" disabled>Lanjut ke Eksperimen 5 →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 4: Redox quiz -->
+  <div class="panel" id="panel4">
+    <h2>Eksperimen 5: Redox Detective</h2>
+    <div class="instruction">
+      <b>Misi:</b> Jawab pertanyaan tentang reaksi redoks dalam glikolisis. Pikirkan: siapa yang <b>memberi elektron</b> (reducing agent) dan siapa yang <b>menerima elektron</b> (oxidizing agent)?
+    </div>
+    <div id="quizArea"></div>
+    <div class="feedback-banner" id="fb4"></div>
+    <div class="nav-buttons">
+      <button class="btn secondary" onclick="goToTab(3)">← Kembali</button>
+      <button class="btn" id="nextBtn4" onclick="goToTab(5)" disabled>Lanjut ke Final Challenge →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 5: Final challenge -->
+  <div class="panel" id="panel5">
+    <h2>🏆 Final Challenge: Simulasi Glikolisis Penuh</h2>
+    <div class="instruction">
+      <b>Misi terakhir:</b> Jawab 4 pertanyaan campuran untuk membuktikan kamu benar-benar paham seluruh Konsep 9.2!
+    </div>
+    <div id="finalQuizArea"></div>
+    <div class="feedback-banner" id="fb5"></div>
+    <div class="final-screen" id="finalScreen" style="display:none;">
+      <div class="badge">🎓☕</div>
+      <div id="certificate">
+        <h3>Sertifikat Praktikum</h3>
+        <p>Diberikan kepada <b>Peneliti Sel Glikolisis</b><br>atas keberhasilan menyelesaikan<br><b> Lab 9.2 — Glikolisis</b></p>
+        <p style="font-size:13px; color:var(--ink-light);">Skor akhir: <b id="finalScoreText"></b></p>
+      </div>
+      <button class="btn" onclick="triggerShimmer()">✨ Rayakan! ✨</button>
+    </div>
+  </div>
+
+  <footer class="lab-footer">🧪 dibuat dengan ☕ + ATP </footer>
+</div>
+
+<script>
+/* ============ STATE ============ */
+let score = 0, scoreMax = 0;
+let currentTab = 0;
+let unlocked = [true,false,false,false,false,false];
+let completed = [false,false,false,false,false,false];
+
+const tabLabels = ["1. Sorting","2. Enzim Match","3. Hitung ATP","4. Urutan Langkah","5. Redox","6. Final"];
+
+function startLab(){
+  document.getElementById('intro').classList.add('hide');
+  document.getElementById('main').classList.add('active');
+  buildTabs();
+  buildGame0();
+  buildGame1();
+  buildGame3();
+  buildGame4();
+  buildGame5();
+  renderProgress();
+  updateScoreDisplay();
+}
+
+function buildTabs(){
+  const nav = document.getElementById('tabNav');
+  nav.innerHTML = '';
+  tabLabels.forEach((label,i)=>{
+    const b = document.createElement('button');
+    b.className = 'tab-btn' + (i===currentTab?' active':'') + (unlocked[i]?'':' locked');
+    b.innerText = label + (unlocked[i]?'':' 🔒');
+    b.onclick = ()=>{ if(unlocked[i]) goToTab(i); };
+    nav.appendChild(b);
+  });
+}
+
+function renderProgress(){
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML='';
+  for(let i=0;i<6;i++){
+    const d = document.createElement('div');
+    d.className = 'progress-step' + (completed[i]?' done':'') + (i===currentTab?' current':'');
+    d.innerText = completed[i] ? '✓' : (i+1);
+    bar.appendChild(d);
+  }
+}
+
+function goToTab(i){
+  if(!unlocked[i]) return;
+  currentTab = i;
+  document.querySelectorAll('.panel').forEach((p,idx)=>p.classList.toggle('active', idx===i));
+  buildTabs();
+  renderProgress();
+}
+
+function unlockNext(i){
+  completed[i] = true;
+  if(i+1 < unlocked.length) unlocked[i+1] = true;
+  document.getElementById('nextBtn'+i).disabled = false;
+  buildTabs();
+  renderProgress();
+}
+
+function addScore(pts, max){
+  score += pts; scoreMax += max;
+  updateScoreDisplay();
+}
+function updateScoreDisplay(){
+  document.getElementById('scoreVal').innerText = score;
+  document.getElementById('scoreMax').innerText = scoreMax;
+}
+
+function showFeedback(id, msg, ok){
+  const el = document.getElementById(id);
+  el.innerText = msg;
+  el.className = 'feedback-banner show ' + (ok?'ok':'bad');
+}
+
+/* ============ GAME 0: Sorting drag-drop ============ */
+const sortItems = [
+  {id:'s1', text:'Hexokinase memindahkan fosfat dari ATP ke glukosa', cat:'invest'},
+  {id:'s2', text:'Fosfofruktokinase memakai ATP kedua untuk fosforilasi', cat:'invest'},
+  {id:'s3', text:'Sel "membayar" 2 ATP di awal jalur', cat:'invest'},
+  {id:'s4', text:'4 ATP dihasilkan lewat fosforilasi tingkat substrat', cat:'payoff'},
+  {id:'s5', text:'NAD⁺ direduksi menjadi NADH', cat:'payoff'},
+  {id:'s6', text:'G3P dioksidasi menjadi piruvat sambil melepas elektron', cat:'payoff'},
+];
+let sortPlaced = {};
+
+function buildGame0(){
+  const pool = document.getElementById('sortPool');
+  pool.innerHTML = '';
+  sortItems.forEach(item=>{
+    const chip = document.createElement('div');
+    chip.className = 'drag-chip';
+    chip.draggable = true;
+    chip.id = item.id;
+    chip.innerText = item.text;
+    chip.ondragstart = (e)=>{ e.dataTransfer.setData('text/plain', item.id); };
+    pool.appendChild(chip);
+  });
+}
+function allowDrop(e){ e.preventDefault(); e.currentTarget.classList.add('over'); }
+function dropChip(e, bin){
+  e.preventDefault();
+  e.currentTarget.classList.remove('over');
+  const id = e.dataTransfer.getData('text/plain');
+  if(sortPlaced[id]) return;
+  const item = sortItems.find(s=>s.id===id);
+  const chipEl = document.getElementById(id);
+  const correct = item.cat === bin;
+  sortPlaced[id] = true;
+  chipEl.classList.add('placed');
+  chipEl.draggable = false;
+
+  const tag = document.createElement('div');
+  tag.style.fontSize='12px';
+  tag.style.padding='6px 10px';
+  tag.style.marginTop='6px';
+  tag.style.borderRadius='8px';
+  tag.style.background = correct ? '#cfe1c8' : '#f5c9c2';
+  tag.innerText = (correct ? '✓ ' : '✗ ') + item.text;
+  e.currentTarget.appendChild(tag);
+
+  addScore(correct?1:0, 1);
+
+  const totalPlaced = Object.keys(sortPlaced).length;
+  if(totalPlaced === sortItems.length){
+    showFeedback('fb0', `Selesai! Kamu menyortir ${score}/${sortItems.length} dengan benar di tahap ini. Lanjut ke eksperimen berikutnya!`, true);
+    unlockNext(0);
+  }
+}
+
+/* ============ GAME 1: Match enzim ============ */
+const matchPairs = [
+  {left:'Hexokinase', right:'Memindahkan fosfat dari ATP ke glukosa'},
+  {left:'Fosfoglukoisomerase', right:'Mengubah Glukosa 6-fosfat jadi Fruktosa 6-fosfat'},
+  {left:'Fosfofruktokinase', right:'Investasi ATP kedua; langkah kunci regulasi'},
+  {left:'Aldolase', right:'Membelah gula jadi dua gula 3-karbon (G3P & DHAP)'},
+  {left:'Isomerase', right:'Mengonversi DHAP menjadi G3P'},
+];
+let selectedLeft = null;
+let matchedCount = 0;
+
+function shuffle(arr){ return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]); }
+
+function buildGame1(){
+  const left = document.getElementById('matchLeft');
+  const right = document.getElementById('matchRight');
+  left.innerHTML=''; right.innerHTML='';
+  matchPairs.forEach((p,i)=>{
+    const l = document.createElement('div');
+    l.className='match-item'; l.dataset.idx=i; l.innerText = p.left;
+    l.onclick = ()=>selectLeft(l,i);
+    left.appendChild(l);
+  });
+  shuffle(matchPairs.map((p,i)=>i)).forEach(i=>{
+    const r = document.createElement('div');
+    r.className='match-item'; r.dataset.idx=i; r.innerText = matchPairs[i].right;
+    r.onclick = ()=>selectRight(r,i);
+    right.appendChild(r);
+  });
+}
+function selectLeft(el,i){
+  if(el.classList.contains('matched')) return;
+  document.querySelectorAll('#matchLeft .match-item').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedLeft = {el,i};
+}
+function selectRight(el,i){
+  if(!selectedLeft || el.classList.contains('matched')) return;
+  const correct = selectedLeft.i === i;
+  if(correct){
+    selectedLeft.el.classList.remove('selected');
+    selectedLeft.el.classList.add('matched','correct');
+    el.classList.add('matched','correct');
+    matchedCount++;
+    addScore(1,1);
+  } else {
+    el.classList.add('wrong');
+    setTimeout(()=>el.classList.remove('wrong'), 600);
+    addScore(0,1);
+  }
+  selectedLeft = null;
+  if(matchedCount === matchPairs.length){
+    showFeedback('fb1', 'Semua enzim berhasil dicocokkan! Kamu sekarang paham fungsi tiap enzim di babak investasi. 🎉', true);
+    unlockNext(1);
+  }
+}
+
+/* ============ GAME 2: ATP Calculator ============ */
+function checkCalc(){
+  const answers = {c1:2, c2:4, c3:2, c4:2, c5:2};
+  let correctCount = 0;
+  for(const key in answers){
+    const input = document.getElementById(key);
+    const fb = document.getElementById('cf'+key.slice(1));
+    const val = parseInt(input.value);
+    if(val === answers[key]){
+      fb.innerText='✓ benar'; fb.style.color='var(--green-ok)';
+      correctCount++;
+    } else {
+      fb.innerText=`✗ harusnya ${answers[key]}`; fb.style.color='var(--red-no)';
+    }
+  }
+  addScore(correctCount, 5);
+  if(correctCount === 5){
+    showFeedback('fb2', 'Sempurna! Hitungan net energy kamu benar semua. Glikolisis = 2 ATP + 2 NADH net per glukosa. 💯', true);
+    unlockNext(2);
+  } else {
+    showFeedback('fb2', `Ada ${5-correctCount} yang masih salah. Cek lagi konsep "investasi vs payoff" lalu coba ulang ya!`, false);
+  }
+}
+
+/* ============ GAME 3: Sequence puzzle ============ */
+const seqCorrectOrder = [
+  {id:'g0', text:'Glukosa'},
+  {id:'g1', text:'Glukosa 6-fosfat'},
+  {id:'g2', text:'Fruktosa 6-fosfat'},
+  {id:'g3', text:'Fruktosa 1,6-bisfosfat'},
+  {id:'g4', text:'G3P + DHAP'},
+  {id:'g5', text:'2× G3P'},
+];
+function buildGame3(){
+  const pool = document.getElementById('seqPool');
+  const slots = document.getElementById('seqSlots');
+  pool.innerHTML=''; slots.innerHTML='';
+
+  shuffle([...seqCorrectOrder]).forEach(item=>{
+    const chip = document.createElement('div');
+    chip.className='seq-chip';
+    chip.draggable=true;
+    chip.id='chip-'+item.id;
+    chip.dataset.id = item.id;
+    chip.innerText = item.text;
+    chip.ondragstart = (e)=>{ e.dataTransfer.setData('text/plain', item.id); };
+    pool.appendChild(chip);
+  });
+
+  for(let i=0;i<6;i++){
+    const slot = document.createElement('div');
+    slot.className='seq-slot';
+    slot.dataset.slot=i;
+    slot.innerHTML = `<span class="slot-num">Langkah ${i}</span><span>kosong</span>`;
+    slot.ondragover = (e)=>e.preventDefault();
+    slot.ondrop = (e)=>{
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain');
+      const chip = document.getElementById('chip-'+id);
+      if(!chip) return;
+      slot.classList.add('filled');
+      slot.innerHTML = `<span class="slot-num">Langkah ${i}</span><span>${chip.innerText}</span>`;
+      slot.dataset.filledId = id;
+      chip.remove();
+    };
+    slots.appendChild(slot);
+  }
+}
+function checkSequence(){
+  const slots = document.querySelectorAll('.seq-slot');
+  let correctCount = 0;
+  slots.forEach((slot,i)=>{
+    const filledId = slot.dataset.filledId;
+    const correctId = seqCorrectOrder[i].id;
+    if(filledId === correctId){
+      correctCount++;
+      slot.style.background='#d9ecd3';
+    } else {
+      slot.style.background='#f5c9c2';
+    }
+  });
+  addScore(correctCount, 6);
+  if(correctCount === 6){
+    showFeedback('fb3', 'Urutan sempurna! Kamu udah hafal alur transformasi glukosa jadi 2 G3P. 🧩✨', true);
+    unlockNext(3);
+  } else {
+    showFeedback('fb3', `${correctCount}/6 benar. Slot warna merah artinya salah urutan — coba seret ulang kartu di slot itu!`, false);
+    // allow retry: unfilled wrong slots back? simplistic: just let them keep trying by rebuilding wrong ones
+  }
+}
+
+/* ============ GAME 4: Redox quiz ============ */
+const redoxQuiz = [
+  {
+    q:'Pada langkah oksidasi G3P menjadi piruvat, molekul apa yang berperan sebagai oxidizing agent?',
+    opts:['G3P','NAD⁺','ATP','Piruvat'],
+    correct:1,
+    explain:'NAD⁺ menerima elektron (jadi NADH) — penerima elektron disebut oxidizing agent karena ia mengoksidasi zat lain.'
+  },
+  {
+    q:'Molekul apa yang berperan sebagai reducing agent dalam reaksi redoks tersebut?',
+    opts:['NADH','G3P','H₂O','ADP'],
+    correct:1,
+    explain:'G3P melepaskan elektron (mengalami oksidasi) — pemberi elektron disebut reducing agent.'
+  },
+  {
+    q:'Ketika NAD⁺ menerima elektron dan berubah jadi NADH, NAD⁺ mengalami proses apa?',
+    opts:['Oksidasi','Reduksi','Hidrolisis','Fosforilasi'],
+    correct:1,
+    explain:'Menerima elektron = reduksi. Ingat jembatan keledai "OIL RIG": Oxidation Is Loss, Reduction Is Gain (elektron).'
+  },
+];
+function buildGame4(){
+  const area = document.getElementById('quizArea');
+  area.innerHTML='';
+  let answeredCount = 0;
+  redoxQuiz.forEach((q,qi)=>{
+    const qBox = document.createElement('div');
+    qBox.className='quiz-q';
+    qBox.innerHTML = `<b>${qi+1}. ${q.q}</b>`;
+    const optsWrap = document.createElement('div');
+    optsWrap.className='quiz-opts';
+    q.opts.forEach((opt,oi)=>{
+      const b = document.createElement('button');
+      b.className='quiz-opt';
+      b.innerText = opt;
+      b.onclick = ()=>{
+        if(b.classList.contains('disabled')) return;
+        optsWrap.querySelectorAll('.quiz-opt').forEach(o=>o.classList.add('disabled'));
+        const correct = oi === q.correct;
+        b.classList.add(correct?'correct':'wrong');
+        if(!correct){
+          optsWrap.children[q.correct].classList.add('correct');
+        }
+        const expl = document.createElement('p');
+        expl.style.fontSize='12.5px'; expl.style.marginTop='8px'; expl.style.color='var(--ink-light)';
+        expl.innerText = '💡 ' + q.explain;
+        qBox.appendChild(expl);
+        addScore(correct?1:0,1);
+        answeredCount++;
+        if(answeredCount === redoxQuiz.length){
+          showFeedback('fb4', 'Kamu udah jadi Redox Detective sejati! Konsep oxidizing vs reducing agent: clear. 🕵️‍♀️⚛️', true);
+          unlockNext(4);
+        }
+      };
+      optsWrap.appendChild(b);
+    });
+    qBox.appendChild(optsWrap);
+    area.appendChild(qBox);
+  });
+}
+
+/* ============ GAME 5: Final challenge ============ */
+const finalQuiz = [
+  {
+    q:'Di manakah lokasi terjadinya glikolisis dalam sel?',
+    opts:['Mitokondria','Nukleus','Sitosol','Retikulum endoplasma'],
+    correct:2,
+    explain:'Glikolisis terjadi di sitosol, bukan mitokondria — makanya tidak butuh oksigen untuk berjalan.'
+  },
+  {
+    q:'Apakah glikolisis melepaskan CO₂?',
+    opts:['Ya, semua karbon glukosa hilang sebagai CO₂','Tidak, semua karbon glukosa tetap ada dalam piruvat','Hanya separuh karbon yang hilang','Tergantung ada O₂ atau tidak'],
+    correct:1,
+    explain:'Semua atom karbon dari glukosa tetap ada dalam 2 molekul piruvat — tidak ada CO2 yang dilepas selama glikolisis.'
+  },
+  {
+    q:'Berapa net ATP dan NADH yang dihasilkan dari 1 molekul glukosa setelah melalui glikolisis penuh?',
+    opts:['4 ATP, 4 NADH','2 ATP, 2 NADH','2 ATP, 4 NADH','4 ATP, 2 NADH'],
+    correct:1,
+    explain:'4 ATP terbentuk − 2 ATP dipakai = net 2 ATP. Dan terbentuk net 2 NADH.'
+  },
+  {
+    q:'Apa yang terjadi jika oksigen TIDAK tersedia setelah glikolisis selesai?',
+    opts:['Glikolisis langsung berhenti di tengah jalan','Piruvat dan NADH tidak bisa diproses lebih lanjut lewat jalur aerobik (perlu fermentasi)','Sel langsung mati','Tidak ada bedanya sama sekali'],
+    correct:1,
+    explain:'Glikolisis sendiri tidak butuh O2 untuk berjalan, tapi tanpa O2, energi di piruvat & NADH tidak bisa diperas lebih lanjut lewat oksidasi piruvat/siklus asam sitrat — sel biasanya beralih ke fermentasi.'
+  },
+];
+function buildGame5(){
+  const area = document.getElementById('finalQuizArea');
+  area.innerHTML='';
+  let answeredCount = 0;
+  let finalCorrect = 0;
+  finalQuiz.forEach((q,qi)=>{
+    const qBox = document.createElement('div');
+    qBox.className='quiz-q';
+    qBox.innerHTML = `<b>${qi+1}. ${q.q}</b>`;
+    const optsWrap = document.createElement('div');
+    optsWrap.className='quiz-opts';
+    q.opts.forEach((opt,oi)=>{
+      const b = document.createElement('button');
+      b.className='quiz-opt';
+      b.innerText = opt;
+      b.onclick = ()=>{
+        if(b.classList.contains('disabled')) return;
+        optsWrap.querySelectorAll('.quiz-opt').forEach(o=>o.classList.add('disabled'));
+        const correct = oi === q.correct;
+        b.classList.add(correct?'correct':'wrong');
+        if(!correct) optsWrap.children[q.correct].classList.add('correct');
+        const expl = document.createElement('p');
+        expl.style.fontSize='12.5px'; expl.style.marginTop='8px'; expl.style.color='var(--ink-light)';
+        expl.innerText = '💡 ' + q.explain;
+        qBox.appendChild(expl);
+        if(correct) finalCorrect++;
+        addScore(correct?1:0,1);
+        answeredCount++;
+        if(answeredCount === finalQuiz.length){
+          showFeedback('fb5', `Final challenge selesai! Kamu benar ${finalCorrect}/${finalQuiz.length}.`, finalCorrect>=3);
+          document.getElementById('finalScreen').style.display='block';
+          document.getElementById('finalScoreText').innerText = score + ' / ' + scoreMax;
+          completed[5]=true;
+          renderProgress();
+        }
+      };
+      optsWrap.appendChild(b);
+    });
+    qBox.appendChild(optsWrap);
+    area.appendChild(qBox);
+  });
+}
+
+/* ============ Shimmer celebration ============ */
+function triggerShimmer(){
+  const overlay = document.getElementById('shimmer-overlay');
+  overlay.classList.remove('active');
+  void overlay.offsetWidth;
+  overlay.classList.add('active');
+  const emojis = ['✨','⭐','💫','🌟','☕','🧪'];
+  for(let i=0;i<16;i++){
+    const s = document.createElement('div');
+    s.className = 'sparkle fly';
+    s.innerText = emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left = (10 + Math.random()*80) + 'vw';
+    s.style.top = (40 + Math.random()*40) + 'vh';
+    s.style.animationDelay = (Math.random()*0.3)+'s';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 1600);
+  }
+}
+</script>
+</body>
+</html>
